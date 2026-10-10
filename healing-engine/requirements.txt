@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+httpx
+kubernetes
+sqlalchemy
+psycopg2-binary
+pydantic
+scikit-learn
+joblib
+numpy
+pandas
