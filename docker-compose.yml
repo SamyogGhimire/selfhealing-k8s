@@ -1,0 +1,20 @@
+services:
+  kb-postgres:
+    image: postgres:16-alpine
+    container_name: selfheal-kb-postgres
+    environment:
+      POSTGRES_DB: selfheal
+      POSTGRES_USER: selfheal
+      POSTGRES_PASSWORD: selfheal
+    ports:
+      - "5544:5432"
+    volumes:
+      - selfheal-kb-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U selfheal"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  selfheal-kb-data:
