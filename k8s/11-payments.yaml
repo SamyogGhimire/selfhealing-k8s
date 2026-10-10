@@ -1,0 +1,96 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: payments-faults
+  namespace: selfheal-demo
+data:
+  CPU_COST_MS: "0"
+  DEP_DOWN: "false"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments
+  namespace: selfheal-demo
+  labels:
+    app: payments
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: payments
+  template:
+    metadata:
+      labels:
+        app: payments
+    spec:
+      containers:
+        - name: payments
+          image: selfheal/payments:v3
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: payments-faults
+                optional: true
+          env:
+            - name: CHAOS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: chaos-token
+                  key: token
+            - name: BAD_CONFIG
+              value: "false"
+            - name: DBSVC_URL
+              value: "http://dbsvc.selfheal-demo.svc.cluster.local:8000"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 2
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+            timeoutSeconds: 3
+            failureThreshold: 24
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: payments
+  namespace: selfheal-demo
+  labels:
+    app: payments
+spec:
+  selector:
+    app: payments
+  ports:
+    - name: http
+      port: 8000
+      targetPort: 8000
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: payments
+  namespace: selfheal-demo
+spec:
+  selector:
+    matchLabels:
+      app: payments
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 5s
