@@ -40,4 +40,4 @@ jobs:
         with:
           context: demo-app/${{ matrix.service }}
           push: true
-          tags: ghcr.io/${{ github.repository }}/${{ matrix.service }}:${{ github.sha }}
+          tags: ghcr.io/samyogghimire/selfhealing-k8s/${{ matrix.service }}:${{ github.sha }}
